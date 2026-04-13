@@ -236,7 +236,7 @@ public class GetJSONString {
 							unitOfMeasure = service.getString("measureUnit");
 						}
 					}
-					String invoicenumber = row.get("orig_dhl_invce_no").toString();
+					String invoicenumber = row.get("dhl_invce_no").toString();
 					String goodsCategoryId = CompanygoodsCategoryId;
 					String goodsCategoryName = CompanygoodsCategoryName;
 					double tax = 0;
@@ -382,7 +382,9 @@ public class GetJSONString {
 							+ (!"exempt".equals(individualTaxType)
 									? (!"vatzero".equals(individualTaxType) ? (taxRate <= 0 ? "0" : taxRate) : "0")
 									: "-")
-							+ "\"," + "\"tax\": \"" + (tax <= 0 ? "0" : "-" + dt2.format(tax)) + "\",";
+							+ "\"," + "\"tax\": \"" + ("ucclevy+vatzero".equals(taxtype.toLowerCase()) ? "0"
+							: (tax <= 0 ? "0" : dt2.format(tax)))
+							+ "\",";
 
 					unsortedGoodsDetailContent = unsortedGoodsDetailContent + "\"orderNumber\": \"" + orderNumber
 							+ "\"," + "\"deemedFlag\": \"" + deemedFlag + "\"," + "\"exciseFlag\": \"" + exciseFlag
