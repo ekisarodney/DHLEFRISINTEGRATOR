@@ -383,7 +383,7 @@ public class GetJSONString {
 									? (!"vatzero".equals(individualTaxType) ? (taxRate <= 0 ? "0" : taxRate) : "0")
 									: "-")
 							+ "\"," + "\"tax\": \"" + ("ucclevy+vatzero".equals(taxtype.toLowerCase()) ? "0"
-							: (tax <= 0 ? "0" : dt2.format(tax)))
+							: (tax <= 0 ? "0" : "-" +dt2.format(tax)))
 							+ "\",";
 
 					unsortedGoodsDetailContent = unsortedGoodsDetailContent + "\"orderNumber\": \"" + orderNumber
