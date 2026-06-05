@@ -476,42 +476,42 @@ public class GetJSONString {
 							+ "\"orderNumber\": \"6\"" + "}]";
 				} else if ("ucclevy+vatzero".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \"Zero\"," + "\"taxCategoryCode\":\"02\","
-							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxRate\": \""
+							+ "\"netAmount\": \"-" + dt2.format(totalnetzerorate+totalnetucclevy) + "\"," + "\"taxRate\": \""
 							+ (taxRate <= 0 ? "0" : taxRate) + "\"," + "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-"
-							+ dt2.format(totalnet) + "\"," + "\"taxRateName\": \"zero-rated\"" + "},{"
-							+ "\"taxCategory\": \"UCC Levy\"," + "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"0\","
-							+ "\"taxRate\": \"0.02\"," + "\"taxAmount\": \"-"
-							+ dt2.format(((totalnet - nettosubtract) * 0.02)) + "\"," + "\"grossAmount\": \"-"
-							+ dt2.format(((totalnet - nettosubtract) * 0.02)) + "\"," + "\"taxRateName\": \"UCC LEVY\""
-							+ "}]," + "\"summary\":{" + "\"netAmount\": \"-" + dt2.format(totalnet) + "\","
-							+ "\"taxAmount\": \"-" + dt2.format(((totalnet - nettosubtract) * 0.02)) + "\","
-							+ "\"grossAmount\": \"-" + dt2.format(totalgross) + "\"," + "\"itemCount\": \""
-							+ rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
-							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-" + dt2.format(totalgross) + "\","
-							+ "\"orderNumber\": \"6\"" + "}]";
+							+ dt2.format(totalnetzerorate+totalnetucclevy) + "\"," + "\"taxRateName\": \"zero-rated\"" + "},{"
+							+ "\"taxCategory\": \"UCC Levy\"," + "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"-"
+							+ dt2.format(((totalnetucclevy) * 0.02)) + "\"," + "\"taxRate\": \"0\","
+							+ "\"taxAmount\": \"0\","
+							+ "\"grossAmount\": \"-" + dt2.format(((totalnetucclevy) * 0.02)) + "\","
+							+ "\"taxRateName\": \"UCC LEVY\"" + "}]," + "\"summary\":{" + "\"netAmount\": \"-"
+							+ dt2.format((totalgrosszerorate + totalgrossucclevy)) + "\"," + "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-"
+							+ dt2.format((totalgrosszerorate + totalgrossucclevy))
+							+ "\"," + "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\""
+							+ "},\"payWay\": [{" + "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
+							+ dt2.format((totalgrosszerorate + totalgrossucclevy))
+							+ "\"," + "\"orderNumber\": \"6\"" + "}]";
 				} else if ("ucc+vat+vatzero".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \"Standard\"," + "\"taxCategoryCode\":\"01\","
-							+ "\"netAmount\": \"" + dt2.format(totalnetvat) + "\"," + "\"taxRate\": \"0.18\","
-							+ "\"taxAmount\": \"" + dt2.format((totalgrossvat - totalnetvat)) + "\","
-							+ "\"grossAmount\": \"" + dt2.format(totalgrossvat) + "\"," + "\"taxRateName\": \"VAT\""
-							+ "},{" + "\"taxCategory\": \"Zero\"," + "\"taxCategoryCode\":\"02\"," + "\"netAmount\": \""
-							+ dt2.format(totalnetzerorate) + "\"," + "\"taxRate\": \"0\"," + "\"taxAmount\": \"0\","
-							+ "\"grossAmount\": \"" + dt2.format(totalgrosszerorate) + "\","
+							+ "\"netAmount\": \"-" + dt2.format(totalnetvat) + "\"," + "\"taxRate\": \"0.18\","
+							+ "\"taxAmount\": \"-" + dt2.format((totalgrossvat - totalnetvat)) + "\","
+							+ "\"grossAmount\": \"-" + dt2.format(totalgrossvat) + "\"," + "\"taxRateName\": \"VAT\""
+							+ "},{" + "\"taxCategory\": \"Zero\"," + "\"taxCategoryCode\":\"02\"," + "\"netAmount\": \"-"
+							+ dt2.format(totalnetzerorate+totalnetucclevy) + "\"," + "\"taxRate\": \"0\"," + "\"taxAmount\": \"0\","
+							+ "\"grossAmount\": \"-" + dt2.format(totalgrosszerorate+totalnetucclevy) + "\","
 							+ "\"taxRateName\": \"zero-rated\"" + "},{" + "\"taxCategory\": \"UCC Levy\","
-							+ "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"0\"," + "\"taxAmount\": \""
-							+ dt2.format((totalgrossucclevy - totalnetucclevy)) + "\"," + "\"grossAmount\": \""
-							+ dt2.format(totalgrossucclevy) + "\"," + "\"taxRateName\": \"UCC LEVY\"" + "}],"
-							+ "\"summary\":{" + "\"netAmount\": \""
-							+ dt2.format((totalnetzerorate + totalnetvat + totalnetucclevy)) + "\","
-							+ "\"taxAmount\": \""
-							+ dt2.format((totalgrosszerorate + totalgrossvat + totalgrossucclevy)
-									- (totalnetzerorate + totalnetvat + totalnetucclevy))
-							+ "\"," + "\"grossAmount\": \""
+							+ "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"-"
+							+ dt2.format((totalgrossucclevy - totalnetucclevy)) + "\","
+							+ "\"taxAmount\": \"0\","+ "\"taxRate\": \"0\"," + "\"grossAmount\": \"-"
+							+ dt2.format((totalgrossucclevy - totalnetucclevy)) + "\"," + "\"taxRateName\": \"UCC LEVY\"" + "}],"
+							+ "\"summary\":{" + "\"netAmount\": \"-"
+							+ dt2.format((totalnetzerorate + totalnetvat + totalgrossucclevy)) + "\","
+							+ "\"taxAmount\": \"-"
+							+ dt2.format((totalgrossvat - totalnetvat))+ "\"," + "\"grossAmount\": \"-"
 							+ dt2.format((totalgrosszerorate + totalgrossvat + totalgrossucclevy)) + "\","
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
-							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \""
+							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
 							+ dt2.format((totalgrosszerorate + totalgrossvat + totalgrossucclevy)) + "\","
-							+ "\"orderNumber\": \"" + orderNumber + "\"" + "}]";
+							+ "\"orderNumber\": \"6\"" + "}]";
 				} else if ("ucclevy".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \""
 							+ ((taxRate == 0.0 || taxRate == 0) ? "Zero" : "Standard") + "\","
@@ -520,12 +520,12 @@ public class GetJSONString {
 							+ (taxRate <= 0 ? "0" : taxRate) + "\"," + "\"taxAmount\": \"-" + dt2.format(totaltax)
 							+ "\"," + "\"grossAmount\": \"-" + dt2.format(totalgross) + "\"," + "\"taxRateName\": \""
 							+ ((taxRate == 0.0 || taxRate == 0) ? "zero-rated" : "VAT") + "\"" + "},{"
-							+ "\"taxCategory\": \"UCC Levy\"," + "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"0\","
-							+ "\"taxRate\": \"0.02\"," + "\"taxAmount\": \"-" + dt2.format((totalnet * 0.02)) + "\","
-							+ "\"grossAmount\": \"-" + dt2.format((totalnet * 0.02)) + "\","
-							+ "\"taxRateName\": \"UCC LEVY\"" + "}]," + "\"summary\":{" + "\"netAmount\": \"-"
-							+ dt2.format(totalnet) + "\"," + "\"taxAmount\": \"-" + dt2.format((totalnet * 0.02))
-							+ "\"," + "\"grossAmount\": \"-"
+							+ "\"taxCategory\": \"UCC Levy\"," + "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"-"
+							+ dt2.format((totalnet * 0.02)) + "\"," + "\"taxAmount\": \"0\"," + "\"taxRate\": \"0\","
+							+ "\"grossAmount\": \"-"
+							+ dt2.format((totalnet * 0.02)) + "\"," + "\"taxRateName\": \"UCC LEVY\"" + "}],"
+							+ "\"summary\":{" + "\"netAmount\": \"-" + dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0.02))))) + "\","
+							+ "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-"
 							+ dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0.02))))) + "\","
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
 							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
@@ -534,44 +534,28 @@ public class GetJSONString {
 				} else if ("ucc+vat".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \"Standard\"," + "\"taxCategoryCode\":\"01\","
 							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxRate\": \""
-							+ (taxRate <= 0 ? "0" : taxRate) + "\"," + "\"taxAmount\": \"-"
-							+ dt2.format((totalnet * 0.18)) + "\"," + "\"grossAmount\": \"-"
-							+ dt2.format(totalnet + Double.parseDouble(dt2.format((totalnet * 0.18)))) + "\","
+							+ (taxRate <= 0 ? "0" : taxRate) + "\"," + "\"taxAmount\": \"-" + dt2.format(totaltax)
+							+ "\"," + "\"grossAmount\": \"-" + dt2.format(totalgross) + "\","
 							+ "\"taxRateName\": \"VAT\"" + "},{" + "\"taxCategory\": \"UCC Levy\","
-							+ "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"0\"," + "\"taxRate\": \"0.02\","
-							+ "\"taxAmount\": \"-" + dt2.format((totalnet * 0.02)) + "\"," + "\"grossAmount\": \"-"
+							+ "\"taxCategoryCode\":\"09\"," + "\"netAmount\": \"-"
+							+ dt2.format((totalnet * 0.02)) + "\"," + "\"taxAmount\": \"0\","+ "\"taxRate\": \"0\","
+							+ "\"grossAmount\": \"-"
 							+ dt2.format((totalnet * 0.02)) + "\"," + "\"taxRateName\": \"UCC LEVY\"" + "}],";
-					if (dt2.format((totalnet * 0.20)).equals(dt2.format((Double.parseDouble(dt2.format(totalnet * 0.18))
-							+ Double.parseDouble(dt2.format(totalnet * 0.02)))))) {
-						content = content + "\"summary\":{" + "\"netAmount\": \"-" + dt2.format(totalnet) + "\","
-								+ "\"taxAmount\": \"-" + dt2.format((totalnet * 0.20)) + "\"," + "\"grossAmount\": \"-"
-								+ dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0.20))))) + "\","
-								+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
-								+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
-								+ dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0.20))))) + "\","
-								+ "\"orderNumber\": \"6\"" + "}]";
-					} else {
-						content = content + "\"summary\":{" + "\"netAmount\": \"-" + dt2.format(totalnet) + "\","
-								+ "\"taxAmount\": \"-"
-								+ dt2.format((Double.parseDouble(dt2.format(totalnet * 0.18))
-										+ Double.parseDouble(dt2.format(totalnet * 0.02))))
-								+ "\"," + "\"grossAmount\": \"-"
-								+ dt2.format((totalnet
-										+ Double.parseDouble(dt2.format((Double.parseDouble(dt2.format(totalnet * 0.18))
-												+ Double.parseDouble(dt2.format(totalnet * 0.02)))))))
-								+ "\"," + "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\""
-								+ "},\"payWay\": [{" + "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
-								+ dt2.format((totalnet
-										+ Double.parseDouble(dt2.format(Double.parseDouble(dt2.format(totalnet * 0.18))
-												+ Double.parseDouble(dt2.format(totalnet * 0.02))))))
-								+ "\"," + "\"orderNumber\": \"6\"" + "}]";
-					}
+					content = content + "\"summary\":{" + "\"netAmount\": \"-" + dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0.02))))) + "\","
+							+ "\"taxAmount\": \"-"
+							+ dt2.format(totaltax) + "\","
+							+ "\"grossAmount\": \"-"
+							+ dt2.format(totalgross + Double.parseDouble(dt2.format(totalnet * 0.02))) + "\","
+							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
+							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
+							+ dt2.format(totalgross + Double.parseDouble(dt2.format(totalnet * 0.02))) + "\","
+							+ "\"orderNumber\": \"6\"" + "}]";
 				} else if ("vatzero".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \"Zero\"," + "\"taxCategoryCode\":\"02\","
 							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxRate\": \""
 							+ (taxRate <= 0 ? "0" : taxRate) + "\"," + "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-"
 							+ dt2.format(totalnet) + "\"," + "\"taxRateName\": \"zero-rated\"" + "}]," + "\"summary\":{"
-							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxAmount\": \"-"
+							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxAmount\": \""
 							+ dt2.format((totalnet * 0)) + "\"," + "\"grossAmount\": \"-"
 							+ dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0))))) + "\","
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
@@ -602,7 +586,7 @@ public class GetJSONString {
 							+ "\"netAmount\": \"-" + dt2.format(totalnet) + "\"," + "\"taxRate\": \"-\","
 							+ "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-" + dt2.format(totalnet) + "\","
 							+ "\"taxRateName\": \"Exempt\"" + "}]," + "\"summary\":{" + "\"netAmount\": \"-"
-							+ dt2.format(totalnet) + "\"," + "\"taxAmount\": \"-" + dt2.format((totalnet * 0)) + "\","
+							+ dt2.format(totalnet) + "\"," + "\"taxAmount\": \"" + dt2.format((totalnet * 0)) + "\","
 							+ "\"grossAmount\": \"-"
 							+ dt2.format((totalnet + Double.parseDouble(dt2.format((totalnet * 0))))) + "\","
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
@@ -662,7 +646,7 @@ public class GetJSONString {
 							+ "\"taxRate\": \"-\"," + "\"taxAmount\": \"0\"," + "\"grossAmount\": \"-"
 							+ dt2.format(totalnetexempt) + "\"," + "\"taxRateName\": \"Exempt\"" + "}],"
 							+ "\"summary\":{" + "\"netAmount\": \"-" + dt2.format((totalnetzerorate + totalnetexempt))
-							+ "\"," + "\"taxAmount\": \"-" + dt2.format(((totalnetzerorate + totalnetexempt) * 0))
+							+ "\"," + "\"taxAmount\": \"" + dt2.format(((totalnetzerorate + totalnetexempt) * 0))
 							+ "\"," + "\"grossAmount\": \"-" + dt2.format((totalnetzerorate + totalnetexempt)) + "\","
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
 							+ "\"paymentMode\": \"107\"," + "\"paymentAmount\": \"-"
@@ -1077,7 +1061,7 @@ public class GetJSONString {
 							+ "\"itemCount\": \"" + rows.size() + "\"," + "\"modeCode\": \"0\"" + "},\"payWay\": [{"
 							+ "\"paymentMode\": \"" + paymentMode + "\"," + "\"paymentAmount\": \""
 							+ dt2.format((totalgrosszerorate + totalgrossvat + totalgrossucclevy)) + "\","
-							+ "\"orderNumber\": \"" + orderNumber + "\"" + "}]";
+							+ "\"orderNumber\": \"6\"" + "}]";
 				} else if ("ucclevy".equals(taxtype.toLowerCase())) {
 					content = content + "{" + "\"taxCategory\": \""
 							+ ((taxRate == 0.0 || taxRate == 0) ? "Zero" : "Standard") + "\","
