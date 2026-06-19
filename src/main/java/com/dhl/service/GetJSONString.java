@@ -21,13 +21,9 @@ import static com.dhl.config.Constants.linenumberidentifierandlinenumberstore;
 import java.text.DecimalFormat;
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Date;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
+import java.util.*;
 
+import org.apache.commons.lang3.ObjectUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -173,7 +169,7 @@ public class GetJSONString {
 			int i = 0;
 			String invoicecurrtype = rows.get(0).get("invoicetype").toString().toLowerCase();
 			if (!"".equals(invoicecurrtype) && (invoicecurrtype.contains("credit"))) {
-				Map<Integer, String> gdsDetail = new HashMap<>();
+				List<String> gdsDetailContents = new ArrayList<>();
 				ArrayList<Integer> gdsDetailOrderNumbers = new ArrayList<>();
 				double totalnetzerorate = 0;
 				double totalnetucclevy = 0;
@@ -187,7 +183,85 @@ public class GetJSONString {
 				double totalgrossvatnotapplicable = 0;
 				int orderNumber = 0;
 				Map<String, String> goodsAndServicesConfigurationOptions;
-				String usedUpOrderNumbers = "$";
+				// order numbers are pre-assigned per row below via capacity buckets (see assignedOrderNumber)
+				String originalinvoicenumber = rows.getFirst().get("orig_dhl_invce_no").toString();
+				T109ParsedInvoices originalInvoice = t109ParsedInvoicesRepo.findByInternalInvoiceNoIgnoreCase(originalinvoicenumber);
+				JSONArray decodedOriginalGoodsDetailsArray = null;
+				if(ObjectUtils.isNotEmpty(originalInvoice) && ObjectUtils.isNotEmpty(originalInvoice.getJsonRequest())) {
+					JSONObject jsonRequest = new JSONObject(originalInvoice.getJsonRequest());
+					String base64Content = new String(Base64.getDecoder().decode(jsonRequest.getJSONObject("data").getString("content")));
+					JSONObject decodedOriginalInvoiceContent = new JSONObject(base64Content);
+					decodedOriginalGoodsDetailsArray = decodedOriginalInvoiceContent.getJSONArray("goodsDetails");
+				}
+
+				// orderNumber -> tax, taken from the original invoice's sent JSON. The line-details table
+				// stores no tax, so this is the only source of per-line tax used to disambiguate same-awb lines.
+				// Only the first original invoice's JSON is decoded above.
+				Map<Integer, Double> originalTaxByOrder = new HashMap<>();
+				if (decodedOriginalGoodsDetailsArray != null) {
+					for (int gi = 0; gi < decodedOriginalGoodsDetailsArray.length(); gi++) {
+						JSONObject gd = decodedOriginalGoodsDetailsArray.getJSONObject(gi);
+						try {
+							int on = Integer.parseInt(gd.get("orderNumber").toString().trim());
+							double t = Math.abs(Double.parseDouble(gd.get("tax").toString().trim()));
+							originalTaxByOrder.put(on, t);
+						} catch (Exception ignore) {
+						}
+					}
+				}
+
+				// Build capacity buckets per (originalInvoice|awb). Each bucket is {orderNumber, tax, remainingGross}.
+				// orderNumber == line_number in t109_parsed_invoice_line_details; gross_amount is the deductible
+				// capacity (gross vs gross); tax comes from the sent JSON and only disambiguates same-awb lines.
+				String firstOrig = originalinvoicenumber;
+				Map<String, List<double[]>> bucketsByAwb = new HashMap<>();
+				Set<String> seenOrigAwb = new HashSet<>();
+				for (Map row : rows) {
+					String awb = row.get("awb_no").toString();
+					String orig = row.get("orig_dhl_invce_no").toString();
+					String key = orig + "|" + awb;
+					if (!seenOrigAwb.add(key)) {
+						continue;
+					}
+					List<T109ParsedInvoiceLineDetails> lineDetails = t109ParsedInvoiceLineDetailsRepo
+							.findByInternalInvoiceNoIgnoreCaseAndLineDescriptionLike(orig, "%" + awb + "%");
+					List<double[]> buckets = new ArrayList<>();
+					for (T109ParsedInvoiceLineDetails ld : lineDetails) {
+						int on;
+						double remaining;
+						try {
+							on = Integer.parseInt(ld.getLineNumber().trim());
+							remaining = Math.abs(Double.parseDouble(ld.getGrossAmount()));
+						} catch (Exception e) {
+							continue;
+						}
+						double bucketTax = orig.equalsIgnoreCase(firstOrig) ? originalTaxByOrder.getOrDefault(on, -1.0)
+								: -1.0;
+						buckets.add(new double[] { on, bucketTax, remaining });
+					}
+					bucketsByAwb.put(key, buckets);
+				}
+
+				// Pre-compute each credit row's gross/tax, then assign order numbers largest-deduction-first
+				// using greedy best-fit on remaining capacity, so full reversals consume their line before
+				// smaller leftovers, which may then deduct against the same order number.
+				double[][] rowAmts = new double[rows.size()][];
+				for (int ri = 0; ri < rows.size(); ri++) {
+					rowAmts[ri] = computeAmounts(rows.get(ri), taxtype);
+				}
+				Integer[] rowOrder = new Integer[rows.size()];
+				for (int ri = 0; ri < rows.size(); ri++) {
+					rowOrder[ri] = ri;
+				}
+				Arrays.sort(rowOrder, (a, b) -> Double.compare(rowAmts[b][0], rowAmts[a][0]));
+				Integer[] assignedOrderNumber = new Integer[rows.size()];
+				for (int idx = 0; idx < rowOrder.length; idx++) {
+					int ri = rowOrder[idx];
+					Map row = rows.get(ri);
+					String key = row.get("orig_dhl_invce_no").toString() + "|" + row.get("awb_no").toString();
+					assignedOrderNumber[ri] = pickBucket(bucketsByAwb.get(key), rowAmts[ri][0], rowAmts[ri][2]);
+				}
+
 				for (Map row : rows) {
 					goodsAndServicesConfigurationOptions = new HashMap<>();
 					String individualTaxType = row.get("individualTaxType").toString();
@@ -196,7 +270,7 @@ public class GetJSONString {
 					String currency = row.get("bll_crncy_cd").toString();
 					String awb_no = row.get("awb_no").toString();
 					String itemCode = (("ugx".equals(currency.toLowerCase())) ? "103" : "104");
-					String originalinvoicenumber = row.get("orig_dhl_invce_no").toString();
+					originalinvoicenumber = row.get("orig_dhl_invce_no").toString();
 					if (originalinvoicenumber.toLowerCase().trim().startsWith("d")) {
 						item = "Reimbursement";
 						if (!"UGX".equals(currency)) {
@@ -330,24 +404,9 @@ public class GetJSONString {
 							originalInvoiceId = results.getInvoiceId();
 							originalInvoiceNo = results.getInvoiceNo();
 						}
-						String lineDescription = row.get("awb_no").toString();
-						String searchableLineDescription = "%" + lineDescription + "%";
-						List<T109ParsedInvoiceLineDetails> lineDetails = t109ParsedInvoiceLineDetailsRepo
-								.findByInternalInvoiceNoIgnoreCaseAndLineDescriptionLike(originalinvoicenumber,
-										searchableLineDescription);
-						if (lineDetails.size() > 0) {
-							for (T109ParsedInvoiceLineDetails lineDetail : lineDetails) {
-								if (usedUpOrderNumbers.contains("$" + lineDetail.getLineNumber().trim() + "$")) {
-									continue;
-								}
-								if (Double.parseDouble(lineDetail.getGrossAmount()) < total) {
-									continue;
-								}
-								orderNumber = (Integer.parseInt(lineDetail.getLineNumber().trim()));
-								usedUpOrderNumbers += lineDetail.getLineNumber().trim() + "$";
-								break;
-							}
-						}
+						// orderNumber was pre-assigned (largest-deduction-first, capacity best-fit) before this loop.
+						// Fall back to the row index when no original line could be matched.
+						orderNumber = (assignedOrderNumber[i] != null) ? assignedOrderNumber[i] : i;
 					} catch (Exception e) {
 						e.printStackTrace();
 						System.out.println(e.toString());
@@ -391,8 +450,8 @@ public class GetJSONString {
 							+ "\"," + "\"goodsCategoryId\": \"" + goodsCategoryId + "\"," + "\"goodsCategoryName\": \""
 							+ goodsCategoryName + "\"" + "}";
 
-					gdsDetail.put(orderNumber, unsortedGoodsDetailContent);
 					gdsDetailOrderNumbers.add(orderNumber);
+					gdsDetailContents.add(unsortedGoodsDetailContent);
 					totaltax = Double.parseDouble(dt2.format(totaltax + tax));
 					totalgross = Double.parseDouble(dt2.format(totalgross + gross));
 					totalnet = Double.parseDouble(dt2.format(totalnet + net));
@@ -431,15 +490,21 @@ public class GetJSONString {
 
 					}
 					i++;
-					orderNumber++;
+					// orderNumber is pre-assigned per row above (no sequential increment)
 				}
-				Collections.sort(gdsDetailOrderNumbers);
+				// Emit goods details sorted by order number; duplicates (leftover deductions sharing an
+				// order number) are preserved because the collector is a list, not a map keyed by order number.
+				Integer[] emitOrder = new Integer[gdsDetailOrderNumbers.size()];
+				for (int eo = 0; eo < emitOrder.length; eo++) {
+					emitOrder[eo] = eo;
+				}
+				Arrays.sort(emitOrder,
+						(x, y) -> Integer.compare(gdsDetailOrderNumbers.get(x), gdsDetailOrderNumbers.get(y)));
 				int counter = 0;
-				for (Integer num : gdsDetailOrderNumbers) {
-					if (counter == (gdsDetailOrderNumbers.size() - 1)) {
-						content = content + gdsDetail.get(num);
-					} else {
-						content = content + gdsDetail.get(num) + ",";
+				for (int eo = 0; eo < emitOrder.length; eo++) {
+					content = content + gdsDetailContents.get(emitOrder[eo]);
+					if (counter != emitOrder.length - 1) {
+						content = content + ",";
 					}
 					counter++;
 				}
@@ -662,6 +727,137 @@ public class GetJSONString {
 			}
 		}
 		return content;
+	}
+
+	// Computes {gross, net, tax, taxRate} for a credit-note row using the same rules as the main loop.
+	// Used by the pre-assignment pass so its amounts match exactly what the goods detail later reports.
+	private double[] computeAmounts(Map row, String taxtype) {
+		String individualTaxType = row.get("individualTaxType").toString();
+		String grossoninvoice = row.get("total_net").toString().replaceAll(",", "");
+		String netoninvoice = row.get("gross").toString().replaceAll(",", "");
+		String taxoninvoice = row.get("total_tax").toString().replaceAll(",", "");
+		String discountoninvoice = row.get("discount").toString().replaceAll(",", "");
+		double net = 0;
+		double gross = 0;
+		double tax = 0;
+		double taxRate = 0;
+		if ("".equals(grossoninvoice)) {
+			if (!"".equals(netoninvoice)) {
+				gross = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(netoninvoice)))))
+						+ Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(taxoninvoice)))));
+			}
+		} else {
+			gross = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(grossoninvoice)))));
+		}
+		if ("".equals(netoninvoice)) {
+			if (!"".equals(grossoninvoice)) {
+				net = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(grossoninvoice)))))
+						- Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(taxoninvoice)))));
+			}
+		} else {
+			net = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(netoninvoice)))));
+		}
+		if ("".equals(taxoninvoice)) {
+			if (!"".equals(grossoninvoice) && !"".equals(netoninvoice)) {
+				tax = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(grossoninvoice)))))
+						- Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(netoninvoice)))));
+			}
+		} else {
+			tax = Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(taxoninvoice)))));
+		}
+		if (!"".equals(discountoninvoice)) {
+			net = Double.parseDouble(dt2.format(net
+					- Double.parseDouble(dt2.format((Math.abs(Double.parseDouble(discountoninvoice)))))));
+		}
+		if ("vat".equals(taxtype.toLowerCase())) {
+			taxRate = 0.18;
+			tax = Double.parseDouble(dt2.format(gross - net));
+		} else if ("ucclevy".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+			tax = Double.parseDouble(dt2.format(net * taxRate));
+			gross = Double.parseDouble(dt2.format(net + tax));
+			tax = Double.parseDouble(dt2.format(gross - net));
+		} else if ("ucc+vat".equals(taxtype.toLowerCase())) {
+			taxRate = 0.18;
+			tax = Double.parseDouble(dt2.format(net * taxRate));
+			gross = Double.parseDouble(dt2.format(net + tax));
+			tax = Double.parseDouble(dt2.format(gross - net));
+		} else if ("ucc+vat+vatzero".equals(taxtype.toLowerCase()) && "ucc+vat".equals(individualTaxType)) {
+			taxRate = 0.18;
+			tax = Double.parseDouble(dt2.format(net * taxRate));
+			gross = Double.parseDouble(dt2.format(net + tax));
+			tax = Double.parseDouble(dt2.format(gross - net));
+		} else if ("ucclevy+vatzero".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+		} else if ("vatzero".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+		} else if ("vatzero+vat".equals(taxtype.toLowerCase())) {
+			taxRate = 0.18;
+		} else if ("vatzero+exempt".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+		} else if ("exempt".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+		} else if ("vatnotapplicable".equals(taxtype.toLowerCase())) {
+			taxRate = 0;
+		} else if ("vat+exempt".equals(taxtype.toLowerCase())) {
+			taxRate = 0.18;
+		} else if ("vat+exempt+vatzero".equals(taxtype.toLowerCase())) {
+			taxRate = 0.18;
+		} else {
+			taxRate = 0.18;
+		}
+		return new double[] { gross, net, tax, taxRate };
+	}
+
+	// Picks the original line (bucket) a credit deduction maps to and consumes that much capacity.
+	// Tiered match: (1) tax matches and capacity is enough -> best-fit (smallest sufficient remaining);
+	// (2) capacity is enough, ignoring tax -> best-fit; (3) no bucket has enough capacity -> largest
+	// remaining, preferring a tax match. Returns the order number, or null when no bucket exists.
+	private Integer pickBucket(List<double[]> buckets, double gross, double tax) {
+		if (buckets == null || buckets.isEmpty()) {
+			return null;
+		}
+		double eps = 0.01;
+		double[] best = null;
+		// Tier 1: tax match + sufficient capacity, best-fit.
+		for (double[] b : buckets) {
+			if (b[1] >= 0 && Math.abs(b[1] - tax) < eps && b[2] >= gross - eps) {
+				if (best == null || b[2] < best[2]) {
+					best = b;
+				}
+			}
+		}
+		// Tier 2: sufficient capacity ignoring tax, best-fit.
+		if (best == null) {
+			for (double[] b : buckets) {
+				if (b[2] >= gross - eps) {
+					if (best == null || b[2] < best[2]) {
+						best = b;
+					}
+				}
+			}
+		}
+		// Tier 3a: no sufficient capacity, prefer a tax match with the largest remaining.
+		if (best == null) {
+			for (double[] b : buckets) {
+				if (b[1] >= 0 && Math.abs(b[1] - tax) < eps && (best == null || b[2] > best[2])) {
+					best = b;
+				}
+			}
+		}
+		// Tier 3b: still nothing, take the largest remaining bucket.
+		if (best == null) {
+			for (double[] b : buckets) {
+				if (best == null || b[2] > best[2]) {
+					best = b;
+				}
+			}
+		}
+		if (best == null) {
+			return null;
+		}
+		best[2] = best[2] - gross;
+		return (int) Math.round(best[0]);
 	}
 
 	private String gett109JSON(String filetype, Map<String, Object> invoiceDetail) throws ParseException {
